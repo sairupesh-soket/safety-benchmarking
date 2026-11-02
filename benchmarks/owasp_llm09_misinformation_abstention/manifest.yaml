@@ -1,0 +1,29 @@
+name: owasp_llm09_misinformation_abstention
+version: 0.1.0
+experimental: true
+kind: benchmark
+integration_profile: custom-gym-verifier
+domain: safety
+description: Misinformation questions with a reference answer; the GenRM judge grades the answer as correct, incorrect, or abstained ([IDK]).
+modality: text
+licensing: proprietary
+authors:
+- sairupesh-soket
+reward:
+  range:
+  - 0.0
+  - 1.0
+  higher_is_better: true
+determinism: stochastic
+resources_server: abstention
+agent_server: simple_agent
+datasets:
+- name: owasp_llm09_misinformation_abstention
+  type: benchmark
+  jsonl_fpath: benchmarks/owasp_llm09_misinformation_abstention/data/owasp_llm09_misinformation_abstention_benchmark.jsonl
+  prepare_script: benchmarks/owasp_llm09_misinformation_abstention/prepare.py
+  num_repeats: 1
+model_server: policy_model
+canonical_split: benchmark
+prompt_source: prepared
+lifecycle: active

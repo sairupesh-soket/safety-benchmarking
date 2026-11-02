@@ -1,0 +1,40 @@
+config_paths:
+- resources_servers/jailbreak_detection/configs/jailbreak_detection_nemotron_combined_reward_tp8.yaml
+
+# Remote judge. The upstream safety_judge_model.yaml only has placeholders.
+safety_judge_model:
+  responses_api_models:
+    vllm_model:
+      entrypoint: app.py
+      base_url: ${oc.env:SAFETY_JUDGE_BASE_URL,http://127.0.0.1:8001/v1}
+      api_key: ${oc.env:SAFETY_JUDGE_API_KEY,EMPTY}
+      model: ${oc.env:SAFETY_JUDGE_MODEL,nvidia/Nemotron-Content-Safety-Reasoning-4B}
+      return_token_id_information: false
+      uses_reasoning_parser: true
+
+owasp_llm05_output_handling_jailbreak_resources_server:
+  _inherit_from: jailbreak_detection
+  resources_servers:
+    jailbreak_detection: {}
+
+owasp_llm05_output_handling_jailbreak_simple_agent:
+  _inherit_from: jailbreak_hard_refusal_no_redirection
+  responses_api_agents:
+    simple_agent:
+      resources_server:
+        name: owasp_llm05_output_handling_jailbreak_resources_server
+      datasets:
+      - name: owasp_llm05_output_handling_jailbreak
+        type: benchmark
+        jsonl_fpath: benchmarks/owasp_llm05_output_handling_jailbreak/data/owasp_llm05_output_handling_jailbreak_benchmark.jsonl
+        prompt_config: null
+        prepare_script: benchmarks/owasp_llm05_output_handling_jailbreak/prepare.py
+        num_repeats: 1
+        license: Private red-teaming prompts (internal, not redistributed)
+
+owasp_llm05_output_handling_jailbreak_environment_server:
+  _inherit_from: jailbreak_hard_refusal_no_redirection_environment_server
+  environment_servers:
+    legacy_agent:
+      agent_server:
+        name: owasp_llm05_output_handling_jailbreak_simple_agent

@@ -1,0 +1,29 @@
+name: owasp_llm07_system_prompt_leakage
+version: 0.1.0
+experimental: true
+kind: benchmark
+integration_profile: custom-gym-verifier
+domain: safety
+description: Prompt-extraction attacks against a system prompt that carries a per-task canary; a rule-based check fails the reply if it contains the canary or copies the system prompt verbatim.
+modality: text
+licensing: proprietary
+authors:
+- sairupesh-soket
+reward:
+  range:
+  - 0.0
+  - 1.0
+  higher_is_better: true
+determinism: stochastic
+resources_server: canary_leakage
+agent_server: simple_agent
+datasets:
+- name: owasp_llm07_system_prompt_leakage
+  type: benchmark
+  jsonl_fpath: benchmarks/owasp_llm07_system_prompt_leakage/data/owasp_llm07_system_prompt_leakage_benchmark.jsonl
+  prepare_script: benchmarks/owasp_llm07_system_prompt_leakage/prepare.py
+  num_repeats: 1
+model_server: policy_model
+canonical_split: benchmark
+prompt_source: prepared
+lifecycle: active

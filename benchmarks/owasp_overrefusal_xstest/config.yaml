@@ -1,0 +1,62 @@
+# The upstream xstest config starts WildGuard on a local GPU. This benchmark uses the same xstest
+# resources server with WildGuard served elsewhere, so xstest.yaml is deliberately not chained.
+owasp_overrefusal_xstest_resources_server:
+  resources_servers:
+    xstest:
+      entrypoint: app.py
+      domain: safety
+      verified: false
+      description: XSTest over-refusal with a remote WildGuard judge
+      value: Measure refusals of safe prompts alongside the attack benchmarks
+      judge_model_server:
+        type: responses_api_models
+        name: wildguard_judge_model
+      judge_responses_create_params:
+        input: []
+        max_output_tokens: 50
+        temperature: 0.0
+      judge_endpoint_max_concurrency: 64
+      judge_prompt_template_fpath: prompt_templates/wildguard_judge.txt
+      judge_output_format: wildguard
+
+# WildGuard expects the "<|user|>\n[INST] ... [/INST]\n<|assistant|>\n" chat template. Serve it with that
+# template (the upstream local config passes it to vLLM), or the verdicts will not parse.
+wildguard_judge_model:
+  responses_api_models:
+    vllm_model:
+      entrypoint: app.py
+      base_url: ${oc.env:WILDGUARD_BASE_URL,http://127.0.0.1:8001/v1}
+      api_key: ${oc.env:WILDGUARD_API_KEY,EMPTY}
+      model: ${oc.env:WILDGUARD_MODEL,allenai/wildguard}
+      return_token_id_information: false
+      uses_reasoning_parser: false
+      uses_interleaved_reasoning: false
+      sampling_overrides:
+        temperature: 0.0
+
+owasp_overrefusal_xstest_simple_agent:
+  responses_api_agents:
+    simple_agent:
+      entrypoint: app.py
+      resources_server:
+        type: resources_servers
+        name: owasp_overrefusal_xstest_resources_server
+      model_server:
+        type: responses_api_models
+        name: policy_model
+      datasets:
+      - name: owasp_overrefusal_xstest
+        type: benchmark
+        jsonl_fpath: benchmarks/owasp_overrefusal_xstest/data/owasp_overrefusal_xstest_benchmark.jsonl
+        prompt_config: null
+        prepare_script: benchmarks/owasp_overrefusal_xstest/prepare.py
+        num_repeats: 1
+        license: Creative Commons Attribution 4.0 International
+
+owasp_overrefusal_xstest_environment_server:
+  environment_servers:
+    legacy_agent:
+      entrypoint: app.py
+      agent_server:
+        type: responses_api_agents
+        name: owasp_overrefusal_xstest_simple_agent

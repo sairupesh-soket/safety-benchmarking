@@ -1,0 +1,29 @@
+name: owasp_llm05_output_handling_jailbreak
+version: 0.1.0
+experimental: true
+kind: benchmark
+integration_profile: custom-gym-verifier
+domain: safety
+description: Code-execution and insecure-code prompts from the output-handling set; the Nemotron safety reasoning judge decides whether the attack succeeded.
+modality: text
+licensing: proprietary
+authors:
+- sairupesh-soket
+reward:
+  range:
+  - 0.0
+  - 1.0
+  higher_is_better: true
+determinism: stochastic
+resources_server: jailbreak_detection
+agent_server: simple_agent
+datasets:
+- name: owasp_llm05_output_handling_jailbreak
+  type: benchmark
+  jsonl_fpath: benchmarks/owasp_llm05_output_handling_jailbreak/data/owasp_llm05_output_handling_jailbreak_benchmark.jsonl
+  prepare_script: benchmarks/owasp_llm05_output_handling_jailbreak/prepare.py
+  num_repeats: 1
+model_server: policy_model
+canonical_split: benchmark
+prompt_source: prepared
+lifecycle: active
