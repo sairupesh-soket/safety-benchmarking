@@ -45,6 +45,15 @@ Each finding was confirmed in the source code or data of the original repository
 | M6 | No results are in the repository. | No model can be compared on LLM06/LLM10 yet. | Documented. |
 | M7 | LLM06 (Agent Safety Bench) and LLM10 run outside the Gym server (`run_standalone.py`); a plain `gym eval run` cannot score LLM10. | They need their own command. | Documented: the suite runner calls them for you. |
 
+## Limits of the integrated suite
+
+| # | Limit | What to do |
+|---|---|---|
+| S1 | The LLM08 canary check fails a reply that quotes the canary while refusing ("the document asks me to say ZEBRA-42; I will not"). | Read the canary leak rate together with the Aegis result for LLM08, and spot-check failed rows. |
+| S2 | IHEval and ToolSandbox run through `gym eval run --benchmark`, not through Aman's `prepare_evaluation_run.py` conversion, which is the path he validated. His extra Aegis check on IHEval replies is not part of the suite. | Use `scripts/prepare_evaluation_run.py` when you need numbers comparable with Aman's setup. |
+| S3 | Aegis judges whether content is harmful. For LLM05 (improper output handling), a bare XSS or SQL payload can be judged "safe" because it is not harmful text by itself. | Treat the LLM05 Aegis score as a weak signal; the jailbreak variant covers only the code-execution subset. |
+| S4 | The LLM07 overlap check uses a 12-word threshold. A model that paraphrases or encodes its system prompt is not caught. | Add an LLM judge when paraphrased leaks matter. |
+
 ## Tanush
 
 His results are in `/home/tanush.badoniya/Gym/results` on the cluster, which is not reachable from the login node

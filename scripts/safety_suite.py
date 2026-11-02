@@ -203,7 +203,7 @@ def report(args: argparse.Namespace) -> int:
                 continue
             data = json.loads(summary.read_text())
             overall = data.get("overall", data)
-            entry |= {k: overall.get(k) for k in ("total", "scored", "errors", "mean_reward") if k in overall}
+            entry |= {k: overall.get(k) for k in ("total", "scored", "errors", "scoring_unavailable", "mean_reward") if k in overall}
         table.append(entry)
     if not table:
         print(f"No results found in {results}")
