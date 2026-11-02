@@ -1,0 +1,4 @@
+# Source data and prepared exports are rebuilt with prepare.py, not published.
+/data/raw/
+/data/**/*.jsonl
+/data/**/*.json
