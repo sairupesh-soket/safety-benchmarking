@@ -1,3 +1,5 @@
+> **This fork adds an OWASP LLM Top 10 safety evaluation suite.** See [docs/safety/README.md](docs/safety/README.md) for the risk map and how to evaluate a model, [docs/safety/FINDINGS.md](docs/safety/FINDINGS.md) for the review of the original work, and [docs/safety/PROVENANCE.md](docs/safety/PROVENANCE.md) for sources.
+
 # NeMo Gym
 
 [![PyPI](https://img.shields.io/pypi/v/nemo-gym)](https://pypi.org/project/nemo-gym/)

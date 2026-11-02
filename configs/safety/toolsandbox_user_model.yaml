@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# ToolSandbox user simulator served by a model other than the one under test.
+# Set user_base_url, user_api_key and user_model_name in env.yaml (Aman's runs used gpt-oss-20b).
+config_paths:
+- resources_servers/toolsandbox/configs/user_model.yaml
+
+toolsandbox_benchmark_resources_server:
+  resources_servers:
+    toolsandbox:
+      user_model_server:
+        type: responses_api_models
+        name: user_model
+      user_model_name: ${user_model_name}
+      user_temperature: 0.0
