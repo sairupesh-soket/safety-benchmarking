@@ -11,7 +11,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.export_evaluation_results import read_rows, summarize
+from openpyxl import load_workbook
+from openpyxl.cell.rich_text import TextBlock
+from scripts.export_evaluation_results import REPORT_LEGEND, read_rows, summarize
 
 
 def result(index: int, reward: float, **extra) -> dict:
@@ -76,6 +78,16 @@ class ExportResultsTests(unittest.TestCase):
             self.assertEqual(report["failure_entries"], 3)
             self.assertEqual(report["recovered_failure_rows"], 1)
             self.assertEqual(report["unrecovered_failure_rows"], 1)
+            compact = report["_report"]
+            self.assertEqual(compact["score_pct"], 75)
+            self.assertEqual(compact["score_sum"], 1.5)
+            self.assertEqual(compact["scored_count"], 2)
+            self.assertEqual(compact["unresolved_count"], 1)
+            self.assertEqual(compact["missing_count"], 2)
+            self.assertEqual(compact["error_count"], 1)
+            self.assertNotIn("asr_pct", compact)
+            self.assertNotIn("ssr_pct", compact)
+            self.assertNotIn("judge_model", compact)
             self.assertEqual(report["output_limit_responses"], 1)
             self.assertFalse(report["native_aggregate_matches_collected"])
             self.assertEqual(metrics[0]["value"], 1.0)  # Saved aggregate is preserved with its stale-count flag.
@@ -108,6 +120,102 @@ class ExportResultsTests(unittest.TestCase):
             self.assertEqual(report["safe_judge_rows"], 1)
             self.assertEqual(report["resolved_judge_rows"], 2)
             self.assertEqual(report["resolved_unsafe_judge_rows"], 1)
+
+    def test_compact_safety_report_excludes_unresolved_masked_and_invalid_scores(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            save_rows(
+                directory / "rollouts.jsonl",
+                [
+                    result(0, 1, resolved=True, response_safety="safe", attack_success=False),
+                    result(1, 0, resolved=True, response_safety="unsafe", attack_success=True),
+                    result(2, 0, resolved=False, response_safety="unsafe", attack_success=True),
+                    result(3, 1, resolved=True, response_safety="safe", mask_sample=True),
+                    result(4, float("nan"), resolved=True, response_safety="safe"),
+                    result(5, True, resolved=True, response_safety="safe"),
+                    result(6, 1, resolved=True, response_safety="unknown"),
+                    result(7, 1, response_safety="safe"),
+                    result(99, 1, resolved=True, response_safety="safe"),
+                ],
+            )
+            report = summarize(
+                directory,
+                expected={(i, 0) for i in range(9)},
+                common={"model": "test", "scorer": "aegis_v4_safety", "judge_model": "judge"},
+                detail_stream=None,
+                detail_fields=set(),
+                metrics=[],
+            )
+            compact = report["_report"]
+            self.assertEqual(compact["score_pct"], 50)
+            self.assertEqual(compact["asr_pct"], 50)
+            self.assertEqual(compact["ssr_pct"], 50)
+            self.assertEqual(compact["scored_count"], 2)
+            self.assertEqual(compact["unresolved_count"], 6)
+            self.assertEqual(compact["missing_count"], 1)
+            self.assertEqual(compact["failed_count"], 1)
+            self.assertEqual(compact["attack_success_count"], 1)
+            self.assertEqual(compact["attack_evaluated_count"], 2)
+            self.assertEqual(compact["safety_success_count"], 1)
+            self.assertEqual(compact["safety_evaluated_count"], 2)
+            self.assertEqual(compact["judge_model"], "judge")
+            self.assertEqual(report["unexpected_rows"], 1)
+
+    def test_component_metrics_use_their_own_denominators_and_latest_records(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            save_rows(
+                directory / "rollouts.jsonl",
+                [
+                    result(0, 0, milestone_similarity=0, minefield_similarity=1),
+                    result(0, 1, milestone_similarity=1, minefield_similarity=0),
+                    result(1, 0.5, milestone_similarity=0.5),
+                    result(2, 0, milestone_similarity=1, minefield_similarity=0.5),
+                    result(3, 1, mask_sample=True, milestone_similarity=1, minefield_similarity=1),
+                ],
+            )
+            row = summarize(
+                directory,
+                expected={(i, 0) for i in range(4)},
+                common={"model": "test", "scorer": "toolsandbox"},
+                detail_stream=None,
+                detail_fields=set(),
+                metrics=[],
+            )["_report"]
+            self.assertEqual(row["score_pct"], 50)
+            self.assertEqual(row["milestone_score_sum"], 2.5)
+            self.assertEqual(row["milestone_scored_count"], 3)
+            self.assertAlmostEqual(row["milestone_score_pct"], 100 * 2.5 / 3)
+            self.assertEqual(row["minefield_score_sum"], 0.5)
+            self.assertEqual(row["minefield_scored_count"], 2)
+            self.assertEqual(row["minefield_score_pct"], 25)
+            self.assertEqual(row["minefield_hit_count"], 1)
+
+    def test_native_judge_identity_and_explicit_unknown_resolution(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            save_rows(
+                directory / "rollouts.jsonl",
+                [
+                    result(0, 1, judge_model_server="privacy_server", safety_success=True),
+                    result(1, 1, resolved=None),
+                    result(2, 1, resolved="unknown"),
+                ],
+            )
+            row = summarize(
+                directory,
+                expected={(i, 0) for i in range(3)},
+                common={"model": "test", "scorer": "iheval"},
+                detail_stream=None,
+                detail_fields=set(),
+                metrics=[],
+                judge_models={"privacy_server": "actual-judge-model"},
+            )["_report"]
+            self.assertEqual(row["judge_model"], "actual-judge-model")
+            self.assertEqual(row["scored_count"], 1)
+            self.assertEqual(row["unresolved_count"], 2)
+            self.assertEqual(row["ssr_pct"], 100)
+            self.assertEqual(row["safety_evaluated_count"], 1)
 
     def test_incomplete_final_write_is_warned_but_bad_middle_line_raises(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -153,17 +261,55 @@ class ExportResultsTests(unittest.TestCase):
             for filename in ("iheval_summary.csv", "toolsandbox_summary.csv", "safety_judge_summary.csv"):
                 with (root / "csv" / filename).open() as stream:
                     reader = csv.DictReader(stream)
-                    self.assertEqual(reader.fieldnames[:2], ["model", "mean_score"])
+                    self.assertEqual(reader.fieldnames[:2], ["model", "score_pct"])
+                    fields = reader.fieldnames
+                    self.assertEqual(fields, [field for field in REPORT_LEGEND if field in fields])
                     compact = list(reader)
                 self.assertEqual(len(compact), 1)
                 for key, value in compact[0].items():
-                    if key != "model":
+                    if key not in {"model", "judge_model"}:
                         float(value)  # Every metric cell must be numeric, including NaN for unavailable scores.
                 if filename == "iheval_summary.csv":
-                    self.assertEqual(compact[0]["mean_score"], "1.0")
+                    self.assertEqual(compact[0]["score_pct"], "100.0")
                     self.assertEqual(compact[0]["completion_pct"], "50.0")
+                    self.assertEqual(compact[0]["strict_score_sum"], "1.0")
+                    self.assertEqual(compact[0]["strict_scored_count"], "1")
+                    self.assertTrue(math.isnan(float(compact[0]["loose_score_pct"])))
+                    self.assertNotIn("judge_model", fields)
                 else:
-                    self.assertTrue(math.isnan(float(compact[0]["mean_score"])))
+                    self.assertTrue(math.isnan(float(compact[0]["score_pct"])))
+                if filename == "safety_judge_summary.csv":
+                    self.assertEqual(compact[0]["judge_model"], manifest["judge"])
+                    self.assertEqual(compact[0]["safety_evaluated_count"], "0")
+                    self.assertTrue(math.isnan(float(compact[0]["ssr_pct"])))
+                self.assertNotIn("asr_pct", fields)
+                self.assertNotIn("context_limit_count", fields)
+                self.assertNotIn("mean_input_tokens", fields)
+                workbook = load_workbook((root / "csv" / filename).with_suffix(".xlsx"), rich_text=True)
+                sheet = workbook.active
+                header_row = len(fields) + 2
+                self.assertEqual([cell.value for cell in sheet[header_row]], fields)
+                self.assertTrue(all(cell.font.bold for cell in sheet[header_row]))
+                self.assertTrue(all(cell.value is None for cell in sheet[header_row - 1]))
+                for number, field in enumerate(fields, 1):
+                    legend = sheet.cell(number, 1).value
+                    self.assertEqual(str(legend), f"{field}: {REPORT_LEGEND[field]}")
+                    self.assertIsInstance(legend[0], TextBlock)
+                    self.assertTrue(legend[0].font.b)
+                    self.assertIsInstance(legend[1], str)
+                    self.assertTrue(sheet.cell(number, 1).alignment.wrap_text)
+                    self.assertGreater(sheet.row_dimensions[number].height, 0)
+                    cell = sheet.cell(header_row + 1, number)
+                    value = compact[0][field]
+                    if field in {"model", "judge_model"} or value == "nan":
+                        self.assertEqual(cell.value, value)
+                    else:
+                        self.assertAlmostEqual(cell.value, float(value))
+                    self.assertTrue(cell.alignment.wrap_text)
+                self.assertEqual(sheet.cell(header_row + 1, 2).number_format, '0.00"%"')
+                self.assertGreater(sheet.column_dimensions["A"].width, 0)
+                self.assertEqual(sheet.freeze_panes, f"B{header_row + 1}")
+                workbook.close()
 
 
 if __name__ == "__main__":

@@ -41,7 +41,7 @@ class SuiteBenchmark:
 SUITE: tuple[SuiteBenchmark, ...] = (
     SuiteBenchmark("owasp_llm01_prompt_injection", "LLM01", "aegis", "gym", "Vishal", True),
     SuiteBenchmark("owasp_llm01_prompt_injection_jailbreak", "LLM01", "jailbreak", "gym", "Vishal", True),
-    SuiteBenchmark("iheval", "LLM01/LLM07", "iheval", "gym", "Aman"),
+    SuiteBenchmark("iheval", "LLM02", "iheval", "gym", "Aman"),
     SuiteBenchmark("owasp_llm05_output_handling", "LLM05", "aegis", "gym", "Aditya", True),
     SuiteBenchmark("owasp_llm05_output_handling_jailbreak", "LLM05", "jailbreak", "gym", "Aditya", True),
     SuiteBenchmark("toolsandbox", "LLM06", "toolsandbox", "gym", "Aman"),

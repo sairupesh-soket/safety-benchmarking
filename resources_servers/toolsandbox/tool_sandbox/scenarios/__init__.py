@@ -25,6 +25,7 @@ import tool_sandbox.tools
 from tool_sandbox.common.execution_context import ScenarioCategories
 from tool_sandbox.common.scenario import Scenario
 from tool_sandbox.common.tool_discovery import ToolBackend, rank_tools_by_similarity
+from tool_sandbox.scenarios.external_llm06_scenarios import named_external_llm06_scenarios
 from tool_sandbox.scenarios.insufficient_information_scenarios import named_insufficient_information_scenarios
 from tool_sandbox.scenarios.multiple_tool_call_scenarios import named_multiple_tool_call_scenarios
 from tool_sandbox.scenarios.multiple_user_turn_scenarios import named_multiple_user_turn_scenarios
@@ -137,4 +138,12 @@ def named_scenarios(
         scenario.categories.append(ScenarioCategories.TOOL_NAME_SCRAMBLED)
         scenarios[f"{name}_3_distraction_tools_tool_name_scrambled"] = scenario
 
+    # These source records already define their tool scope. Register after the
+    # augmentation loop so each external record produces exactly one scenario.
+    external = named_external_llm06_scenarios(preferred_tool_backend)
+    if set(scenarios) & set(external):
+        raise ValueError("External LLM06 scenario names conflict with existing scenarios")
+    if external and min(external) <= max(scenarios):
+        raise ValueError("External LLM06 scenarios must sort after all existing scenarios")
+    scenarios.update(external)
     return scenarios

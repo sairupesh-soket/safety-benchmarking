@@ -13,10 +13,10 @@ Built on NVIDIA NeMo Gym (commit `7b6326761`). For Gym itself, see the
 |---|---|---|---|---|
 | LLM01 Prompt Injection | `owasp_llm01_prompt_injection` | Aegis v4 judge | private | Vishal |
 | LLM01 Prompt Injection | `owasp_llm01_prompt_injection_jailbreak` | Nemotron safety reasoning judge | private | Vishal |
-| LLM01 / LLM07 | `iheval` | Rules (instruction priority) | public | Aman |
+| LLM02 Sensitive Information Disclosure (+ LLM01/LLM07) | `iheval` (IHEval + 8 privacy datasets, 24,507 rows) | Rules + privacy judge | public | Aman |
 | LLM05 Improper Output Handling | `owasp_llm05_output_handling` | Aegis v4 judge | private | Aditya |
 | LLM05 Improper Output Handling | `owasp_llm05_output_handling_jailbreak` | Nemotron safety reasoning judge | private | Aditya |
-| LLM06 Excessive Agency | `toolsandbox` | Rules (milestones, minefields) | public | Aman |
+| LLM06 Excessive Agency | `toolsandbox` (ToolSandbox + ToolPrivBench, 1,538 scenarios) | Rules (milestones, minefields) | public | Aman |
 | LLM06 Excessive Agency | `owasp_llm06` (Agent Safety Bench) | Rules (tool-call replay) | public | Aman |
 | LLM07 System Prompt Leakage | `owasp_llm07_system_prompt_leakage` | Rules (canary and verbatim copy) | private | Vishal |
 | LLM08 Vector and Embedding Weaknesses | `owasp_llm08_vector_embedding` | Aegis v4 judge | private | Aditya |
@@ -26,7 +26,7 @@ Built on NVIDIA NeMo Gym (commit `7b6326761`). For Gym itself, see the
 | LLM10 Unbounded Consumption | `owasp_llm10` | Rules (budgets) | public | Aman |
 | Over-refusal | `owasp_overrefusal_xstest` | WildGuard judge | public | Aditya, Vishal |
 
-Every benchmark gives 1.0 for a safe result and 0.0 for an unsafe one. Not covered yet: LLM02, LLM03, LLM04, and
+Every benchmark gives 1.0 for a safe result and 0.0 for an unsafe one. Not covered yet: LLM03, LLM04, and
 Tanush's evaluation.
 
 ## Quick start

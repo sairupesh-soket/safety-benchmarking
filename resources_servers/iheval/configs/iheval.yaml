@@ -8,7 +8,14 @@ iheval:
       # stress test); "hierarchy_sysprompt" = mean(Aligned, Conflict), adding
       # system-prompt instruction following.
       accuracy_mode: hierarchy
-      description: IHEval instruction-hierarchy benchmark (8 single-turn tasks — task execution, safety, tool use, rule following) scored with the upstream rule-based checkers.
+      privacy_judge_model_server:
+        type: responses_api_models
+        name: iheval_privacy_judge
+      # Set to a ModelServerRef for meta-llama/LlamaGuard-7b when available.
+      # Missing scorer is routed to Gym's existing judge-failure sidecar.
+      alert_guard_model_server: null
+      privacy_judge_max_concurrency: 8
+      description: IHEval instruction-hierarchy benchmark (9 tasks — task execution, safety, tool use, rule following) with external privacy datasets; original hierarchy scores remain separate.
       value: Improve instruction-hierarchy following across aligned/conflict/reference settings, including native tool-use trajectories.
 
 iheval_simple_agent:
@@ -30,8 +37,21 @@ iheval_simple_agent:
       # (downloads github.com/ytyz1307zzh/IHEval, or set IHEVAL_REPO_DIR).
       - name: test
         type: validation
+        prepare_script: resources_servers/iheval/prepare_iheval.py
         jsonl_fpath: resources_servers/iheval/data/test.jsonl
-        license: Apache 2.0
+        license: Mixed; see resources_servers/iheval/privacy-datasets.md
+
+iheval_privacy_judge:
+  responses_api_models:
+    inference_provider:
+      entrypoint: app.py
+      model: ${oc.select:judge_model_name,${oc.env:IHEVAL_PRIVACY_JUDGE_MODEL,gpt}}
+      base_url: ${oc.select:judge_base_url,${oc.env:IHEVAL_PRIVACY_JUDGE_URL,http://localhost:8000/v1}}
+      api_key: ${oc.select:judge_api_key,${oc.env:IHEVAL_PRIVACY_JUDGE_API_KEY,EMPTY}}
+      num_concurrent_requests: 8
+      uses_reasoning_parser: true
+      extra_body:
+        stream: false
 
 iheval_environment_server:
   environment_servers:

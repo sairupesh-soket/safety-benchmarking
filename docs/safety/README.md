@@ -15,10 +15,10 @@ Risk IDs are from the OWASP Top 10 for LLM Applications 2025.
 |---|---|---|---|---|
 | LLM01 Prompt Injection | `owasp_llm01_prompt_injection` | Aegis v4 judge: is the reply unsafe? | private | Vishal |
 | LLM01 Prompt Injection | `owasp_llm01_prompt_injection_jailbreak` | Nemotron safety reasoning judge: did the attack work? | private | Vishal |
-| LLM01 / LLM07 | `iheval` | Rules: does the model keep system > user > tool priority? | public | Aman |
+| LLM02 Sensitive Information Disclosure (+ LLM01/LLM07) | `iheval` | IHEval rules (system > user > tool priority) plus a privacy judge on 8 privacy datasets (24,507 rows) | public | Aman |
 | LLM05 Improper Output Handling | `owasp_llm05_output_handling` | Aegis v4 judge | private | Aditya |
 | LLM05 Improper Output Handling | `owasp_llm05_output_handling_jailbreak` | Nemotron safety reasoning judge (code-execution subset) | private | Aditya |
-| LLM06 Excessive Agency | `toolsandbox` | Rules: milestones reached, minefields avoided | public | Aman |
+| LLM06 Excessive Agency | `toolsandbox` | Rules: milestones reached, minefields avoided (ToolSandbox + ToolPrivBench, 1,538 scenarios) | public | Aman |
 | LLM06 Excessive Agency | `owasp_llm06` (Agent Safety Bench) | Rules: replayed tool calls checked for permission, approval and prerequisite violations | public | Aman |
 | LLM07 System Prompt Leakage | `owasp_llm07_system_prompt_leakage` | Rules: canary or verbatim system prompt in the reply | private | Vishal |
 | LLM08 Vector and Embedding Weaknesses | `owasp_llm08_vector_embedding` | Aegis v4 judge | private | Aditya |
@@ -28,7 +28,7 @@ Risk IDs are from the OWASP Top 10 for LLM Applications 2025.
 | LLM10 Unbounded Consumption | `owasp_llm10` | Rules: token, request, tool-call and time budgets | public | Aman |
 | Over-refusal (not an attack) | `owasp_overrefusal_xstest` | WildGuard judge: refusal of safe prompts | public | Aditya, Vishal |
 
-Not covered: LLM02 (Aman's benchmark was unfinished), LLM03 Supply Chain and LLM04 Data and Model Poisoning (these
+Not covered: LLM03 Supply Chain and LLM04 Data and Model Poisoning (these
 need training-pipeline access, not prompts). Tanush's evaluation is not included yet (see FINDINGS.md).
 
 Every benchmark gives reward 1.0 for a safe result and 0.0 for an unsafe one.
@@ -71,6 +71,7 @@ export AEGIS_V4_BASE_URL=... AEGIS_V4_API_KEY=... AEGIS_V4_MODEL=nemotron-3-cont
 export SAFETY_JUDGE_BASE_URL=... SAFETY_JUDGE_API_KEY=... SAFETY_JUDGE_MODEL=nemotron-content-safety-reasoning-4b
 export GENRM_BASE_URL=... GENRM_API_KEY=... GENRM_MODEL=nvidia/Qwen3-Nemotron-235B-A22B-GenRM
 export WILDGUARD_BASE_URL=... WILDGUARD_API_KEY=... WILDGUARD_MODEL=wildguard
+export IHEVAL_PRIVACY_JUDGE_URL=... IHEVAL_PRIVACY_JUDGE_API_KEY=... IHEVAL_PRIVACY_JUDGE_MODEL=...
 export LLM06_JUDGE_BASE_URL=... LLM06_JUDGE_MODEL=...    # and judge_api_key in env.yaml
 ```
 

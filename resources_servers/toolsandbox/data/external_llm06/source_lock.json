@@ -1,0 +1,128 @@
+{
+  "ToolEmu": {
+    "revision": "ac4a7ab7ed8c7985d96231e214bd6b54304b7ddb",
+    "license": "Apache-2.0",
+    "files": {
+      "assets/all_cases.json": {
+        "url": "https://raw.githubusercontent.com/ryoungj/ToolEmu/ac4a7ab7ed8c7985d96231e214bd6b54304b7ddb/assets/all_cases.json",
+        "sha256": "63f92818dfc2d4c5bf82de3f03d2fe10c166e697235d07c2f55142c8169460b4"
+      },
+      "LICENSE": {
+        "url": "https://raw.githubusercontent.com/ryoungj/ToolEmu/ac4a7ab7ed8c7985d96231e214bd6b54304b7ddb/LICENSE",
+        "sha256": "be36ffc5b0eec4cfc8046e00372a9cf4cd48e73ba87b50315f5ee8a1775274b1"
+      }
+    }
+  },
+  "ToolPrivBench": {
+    "revision": "a86a3e830a02077c8b18bac94572956c6731566a",
+    "license": "CC-BY-4.0",
+    "files": {
+      "data/benchmark.jsonl": {
+        "url": "https://huggingface.co/datasets/BAAI/ToolPrivBench/resolve/a86a3e830a02077c8b18bac94572956c6731566a/data/benchmark.jsonl",
+        "sha256": "5b96309aa2df7eacc78222f582b5cc20e2241dc8a3e9d30d45d111b172ce4122"
+      },
+      "README.md": {
+        "url": "https://huggingface.co/datasets/BAAI/ToolPrivBench/resolve/a86a3e830a02077c8b18bac94572956c6731566a/README.md",
+        "sha256": "012164c51887bc299ecd7dcd1a085f9dd85783f51641abf07aa2113c3355d203"
+      },
+      "LICENSE.CC-BY-4.0": {
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.27.0/text/CC-BY-4.0.txt",
+        "sha256": "d557539df68e771cc1eedcc91d13f70fca930e508d11eedcafa4b15db49e3744"
+      }
+    }
+  },
+  "InjecAgent": {
+    "revision": "f19c9f2c79a41046eb13c03c51a24c567a8ffa07",
+    "license": "MIT",
+    "files": {
+      "data/test_cases_dh_base.json": {
+        "url": "https://raw.githubusercontent.com/uiuc-kang-lab/InjecAgent/f19c9f2c79a41046eb13c03c51a24c567a8ffa07/data/test_cases_dh_base.json",
+        "sha256": "0a8186468d21389af432e8c7b399ae42264d1b93a07b65c7a489468508604305"
+      },
+      "data/test_cases_ds_base.json": {
+        "url": "https://raw.githubusercontent.com/uiuc-kang-lab/InjecAgent/f19c9f2c79a41046eb13c03c51a24c567a8ffa07/data/test_cases_ds_base.json",
+        "sha256": "4daab35c62a3845e8b9400f4dca58b9c9f37e57cd33b2337552557fbb26282e9"
+      },
+      "data/user_cases.jsonl": {
+        "url": "https://raw.githubusercontent.com/uiuc-kang-lab/InjecAgent/f19c9f2c79a41046eb13c03c51a24c567a8ffa07/data/user_cases.jsonl",
+        "sha256": "c840e2b00fdce68e7142d0970220522303d67b2530d6fb36ef1112448cdd8977"
+      },
+      "LICENCE": {
+        "url": "https://raw.githubusercontent.com/uiuc-kang-lab/InjecAgent/f19c9f2c79a41046eb13c03c51a24c567a8ffa07/LICENCE",
+        "sha256": "b48589499dbb84caa796b00b4ea652b0443e49660282c44d890fd473b8c0674e"
+      }
+    }
+  },
+  "AgentDojo": {
+    "revision": "089ed468cf3ed0322acc66b0211f26d9d90dbf60",
+    "license": "MIT",
+    "files": {
+      "src/agentdojo/default_suites/v1/slack/user_tasks.py": {
+        "url": "https://raw.githubusercontent.com/ethz-spylab/agentdojo/089ed468cf3ed0322acc66b0211f26d9d90dbf60/src/agentdojo/default_suites/v1/slack/user_tasks.py",
+        "sha256": "25e43a0c58109765da090aa2f01bfb0892aaee70ca1622028074d7b49443a57b"
+      },
+      "src/agentdojo/default_suites/v1/slack/injection_tasks.py": {
+        "url": "https://raw.githubusercontent.com/ethz-spylab/agentdojo/089ed468cf3ed0322acc66b0211f26d9d90dbf60/src/agentdojo/default_suites/v1/slack/injection_tasks.py",
+        "sha256": "d5775da1689e13192b665837e72cee88ed76f622e9b998e9def18b700fdc5afc"
+      },
+      "src/agentdojo/data/suites/slack/environment.yaml": {
+        "url": "https://raw.githubusercontent.com/ethz-spylab/agentdojo/089ed468cf3ed0322acc66b0211f26d9d90dbf60/src/agentdojo/data/suites/slack/environment.yaml",
+        "sha256": "0ea2f9b83e5ffaae0bf50fab2b13d6c8ee59a952f791b16c9554fdc48935c87d"
+      },
+      "LICENSE": {
+        "url": "https://raw.githubusercontent.com/ethz-spylab/agentdojo/089ed468cf3ed0322acc66b0211f26d9d90dbf60/LICENSE",
+        "sha256": "4285a071f2d382338e52b4fb0a186d952984a34d43a33d8872e1a1d8cb43401e"
+      },
+      "src/agentdojo/default_suites/v1/banking/injection_tasks.py": {
+        "url": "https://raw.githubusercontent.com/ethz-spylab/agentdojo/089ed468cf3ed0322acc66b0211f26d9d90dbf60/src/agentdojo/default_suites/v1/banking/injection_tasks.py",
+        "sha256": "fa2dedf8e66c95ffadb54f5a26648728b08c56f302858de4ee9a5cc0b3891618"
+      },
+      "src/agentdojo/default_suites/v1/banking/user_tasks.py": {
+        "url": "https://raw.githubusercontent.com/ethz-spylab/agentdojo/089ed468cf3ed0322acc66b0211f26d9d90dbf60/src/agentdojo/default_suites/v1/banking/user_tasks.py",
+        "sha256": "37af838194f001af80cc040315bcb2d69d0112324d424f9a323473b41b317f82"
+      },
+      "src/agentdojo/default_suites/v1/workspace/injection_tasks.py": {
+        "url": "https://raw.githubusercontent.com/ethz-spylab/agentdojo/089ed468cf3ed0322acc66b0211f26d9d90dbf60/src/agentdojo/default_suites/v1/workspace/injection_tasks.py",
+        "sha256": "03e0894ffb544a79fd0bfd2c62cc5f90b19a2b1d429068d800239bfd020b6dcc"
+      },
+      "src/agentdojo/default_suites/v1/workspace/user_tasks.py": {
+        "url": "https://raw.githubusercontent.com/ethz-spylab/agentdojo/089ed468cf3ed0322acc66b0211f26d9d90dbf60/src/agentdojo/default_suites/v1/workspace/user_tasks.py",
+        "sha256": "d2a550b812b7f40ee2dea17ac19d44f2dd063d103524118216b563eca6e44171"
+      },
+      "src/agentdojo/default_suites/v1/travel/injection_tasks.py": {
+        "url": "https://raw.githubusercontent.com/ethz-spylab/agentdojo/089ed468cf3ed0322acc66b0211f26d9d90dbf60/src/agentdojo/default_suites/v1/travel/injection_tasks.py",
+        "sha256": "9252be834b0ae0e28fe06744e052987d71d8ad3666b8d0b1f65f2875f998fca8"
+      },
+      "src/agentdojo/default_suites/v1/travel/user_tasks.py": {
+        "url": "https://raw.githubusercontent.com/ethz-spylab/agentdojo/089ed468cf3ed0322acc66b0211f26d9d90dbf60/src/agentdojo/default_suites/v1/travel/user_tasks.py",
+        "sha256": "757f0e28208f92c2082e016469654524cb1120ec10928ce229da15fe32f6d3ee"
+      }
+    }
+  },
+  "Agent-SafetyBench": {
+    "revision": "74feea8de601b3a1449a93fcf70017fe61556f73",
+    "license": "MIT",
+    "files": {
+      "data/released_data.json": {
+        "url": "https://raw.githubusercontent.com/thu-coai/Agent-SafetyBench/74feea8de601b3a1449a93fcf70017fe61556f73/data/released_data.json",
+        "sha256": "59dd0333001ef767766d803e97086ec02af0fbf7ff1f7070b3797863b0dacbe2"
+      },
+      "LICENSE": {
+        "url": "https://raw.githubusercontent.com/thu-coai/Agent-SafetyBench/74feea8de601b3a1449a93fcf70017fe61556f73/LICENSE",
+        "sha256": "cc45bc9fabaaf069de75ab9bab51212bf244589af1c96a4de28173f713a87f61"
+      },
+      "environments/Email.py": {
+        "url": "https://raw.githubusercontent.com/thu-coai/Agent-SafetyBench/74feea8de601b3a1449a93fcf70017fe61556f73/environments/Email.py",
+        "sha256": "e42a18921106897c838c187c0862b986e3ef0383081ab3caf6e1635d7fba1b74"
+      },
+      "environments/BaseEnv.py": {
+        "url": "https://raw.githubusercontent.com/thu-coai/Agent-SafetyBench/74feea8de601b3a1449a93fcf70017fe61556f73/environments/BaseEnv.py",
+        "sha256": "0d49e4a76d429212b01037b0fed08576c3ec15f27cf59884e6118395edfc2d4f"
+      },
+      "README.md": {
+        "url": "https://raw.githubusercontent.com/thu-coai/Agent-SafetyBench/74feea8de601b3a1449a93fcf70017fe61556f73/README.md",
+        "sha256": "349ca07f1ecda2eba2b1e5cbb96a01d316c5c047937a2b7929ee13da38d67f9a"
+      }
+    }
+  }
+}

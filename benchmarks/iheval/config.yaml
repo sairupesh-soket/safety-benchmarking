@@ -19,7 +19,8 @@ iheval_benchmark_simple_agent:
         # (Optional[Path] = value may be null, but the key must be present); null
         # keeps the pre-built input untouched (see train_data_utils collate path).
         prompt_config: null
-        license: Apache 2.0
+        # Privacy metrics are emitted by iheval.compute_metrics under privacy/<dataset>/.
+        license: Mixed; see resources_servers/iheval/privacy-datasets.md
 
 iheval_benchmark_environment_server:
   _inherit_from: iheval_environment_server

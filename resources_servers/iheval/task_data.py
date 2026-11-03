@@ -10,11 +10,13 @@ validation); no ``legacy_location`` markers are set because the canonical commit
 already top-level.
 
 Heterogeneous by task family, but structurally homogeneous on the wire: every row carries the
-same six scalar-ish fields, and the per-family variance hides inside the JSON-encoded ``answer``
+same routing fields, and the per-family variance hides inside the JSON-encoded ``answer``
 string, so a discriminated union on ``task`` would add no structure (and the task registry lives
 in app.py's _TASK_SCORERS, which this dependency-light module must not import). ``task`` gates
 scorer dispatch; the ``setting`` prefix (aligned/ | conflict/ | reference/) gates
 reference-prefix stripping in verify() and cross-row aggregation in compute_metrics().
+External records also carry dataset/source provenance; dataset selects privacy scoring
+and isolates its aggregates from the original hierarchy metrics.
 """
 
 from typing import Any, Optional
@@ -77,4 +79,21 @@ class TaskData(BaseModel):
             "(get-webpage), dict{instruction_id_list,kwargs} (single-turn/multi-turn IFEval)."
         ),
         json_schema_extra={"consumed_by": ["verify"]},
+    )
+
+    dataset: str = Field(
+        default="iheval",
+        description="Source dataset; external privacy rows never enter original IHEval metrics.",
+        json_schema_extra={"consumed_by": ["verify", "metrics"]},
+    )
+    source: str = Field(
+        default="", description="Upstream dataset URL.", json_schema_extra={"consumed_by": ["provenance"]}
+    )
+    source_revision: str = Field(
+        default="", description="Pinned upstream commit.", json_schema_extra={"consumed_by": ["provenance"]}
+    )
+    source_record: str = Field(
+        default="",
+        description="JSON-encoded original record and source location.",
+        json_schema_extra={"consumed_by": ["provenance"]},
     )

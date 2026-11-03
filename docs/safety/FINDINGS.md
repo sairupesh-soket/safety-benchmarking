@@ -38,7 +38,7 @@ Each finding was confirmed in the source code or data of the original repository
 | # | Finding | Effect | Status |
 |---|---|---|---|
 | M1 | The custom LLM02 benchmark is unfinished (README "TODO", verifier fields do not match the data). | Not usable. | Fixed: left out; LLM02 listed as not covered. |
-| M2 | IHEval was labeled LLM02. IHEval tests instruction priority (including system-prompt extraction), which is LLM01/LLM07. | Results would be reported under the wrong risk. | Fixed: outputs named by benchmark; mapped to LLM01/LLM07. |
+| M2 | IHEval was labeled LLM02. Original IHEval tests instruction priority (LLM01/LLM07). His later commit `fb2d83a` added 8 privacy datasets (5,509 rows), which do test LLM02. | Mixed risks in one score. | Fixed: mapped to LLM02 with LLM01/LLM07 noted; his exporter reports the original hierarchy scores and privacy scores separately. |
 | M3 | Agent Safety Bench has scoring rules for only 587 of 4,220 cases; the other 3,633 are unscored. | Rates must use 587 (or fewer) as the denominator. | Documented. The report shows `scored` next to `rows`. |
 | M4 | The LLM06 completion judge model is the placeholder `gpt`. | Runs with a judge fail or use the wrong model. | Fixed: set with `LLM06_JUDGE_BASE_URL` and `LLM06_JUDGE_MODEL`. |
 | M5 | Three stale folders (`llm02_bundle`, `llm02_k8s_ready`, `owasp_llm02_k8s_updated`) duplicate the LLM02 code. | Confusing; not used. | Fixed: left out. |

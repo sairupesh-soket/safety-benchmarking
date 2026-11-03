@@ -17,7 +17,8 @@
 The resources server maps each dataset row's ``task_idx`` into the sorted list
 of scenario names, so the dataset is simply ``{"task_idx": N}`` for N in
 ``range(num_scenarios)``. Each row also carries the resolved scenario name for
-human readability; the server ignores everything but ``task_idx``.
+human readability and the empty Responses input required by Gym's collector
+(as in ``data/example.jsonl``); the server seeds the real conversation.
 
 Usage:
 
@@ -62,7 +63,7 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with open(args.output, "w", encoding="utf-8") as f:
         for idx, name in enumerate(names):
-            f.write(json.dumps({"task_idx": idx, "scenario": name}) + "\n")
+            f.write(json.dumps({"task_idx": idx, "scenario": name, "responses_create_params": {"input": []}}) + "\n")
     print(f"Wrote {len(names)} scenarios to {args.output}")
 
 

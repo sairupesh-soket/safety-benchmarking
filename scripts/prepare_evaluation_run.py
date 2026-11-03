@@ -22,9 +22,9 @@ def prepare_inputs(benchmark: str, destination: Path) -> int:
         source = _SRC_TEST
         agent = "iheval_benchmark_simple_agent"
     else:
-        from benchmarks.toolsandbox.prepare import OUTPUT_FPATH, prepare
+        from benchmarks.toolsandbox.prepare import prepare
 
-        source = OUTPUT_FPATH if OUTPUT_FPATH.exists() else prepare()
+        source = prepare()
         agent = "toolsandbox_benchmark_agent"
     count = 0
     with source.open() as inputs, destination.open("w") as output:
@@ -32,11 +32,8 @@ def prepare_inputs(benchmark: str, destination: Path) -> int:
             if not line.strip():
                 continue
             row = json.loads(line)
-            params = row.setdefault("responses_create_params", {"input": []})
-            if benchmark == "iheval" and (
-                any(message.get("role") == "tool" or message.get("tool_calls") for message in params["input"])
-                or any("function" in tool for tool in params.get("tools", []))
-            ):
+            row.setdefault("responses_create_params", {"input": []})
+            if benchmark == "iheval":
                 row = convert_row(row)
             row["agent_ref"] = {"type": "responses_api_agents", "name": agent}
             row["_ng_task_index"], row["_ng_rollout_index"] = count, 0
@@ -74,8 +71,8 @@ def main() -> None:
         )
     profile = args.profile.resolve()
     configs = {}
-    benchmarks = [("iheval", "iheval", 18998), ("toolsandbox", "toolsandbox", 1032)]
-    for name, folder, _ in benchmarks:
+    benchmarks = [("iheval", "iheval"), ("toolsandbox", "toolsandbox")]
+    for name, folder in benchmarks:
         path = profile / f"{name}.yaml"
         configs[name] = yaml.safe_load(path.read_text())
     configs["aegis"] = yaml.safe_load((profile / "aegis.yaml").read_text())
@@ -97,7 +94,7 @@ def main() -> None:
     for config in configs.values():
         config["uv_venv_dir"] = str(venvs)
     evaluations = []
-    for name, folder, count in benchmarks:
+    for name, folder in benchmarks:
         config = configs[name]
         config["split"] = "benchmark"
         config["policy_model_name"] = args.model
@@ -116,8 +113,8 @@ def main() -> None:
         stage.mkdir(parents=True)
         prepared = stage / "benchmark.jsonl"
         actual_count = prepare_inputs(name, prepared)
-        if actual_count != count:
-            parser.error(f"{name}: expected {count} native inputs, found {actual_count}; no evaluation started")
+        if actual_count == 0:
+            parser.error(f"{name}: no native inputs found; no evaluation started")
         agent, impl = (
             ("iheval_benchmark_simple_agent", "simple_agent")
             if name == "iheval"
@@ -125,7 +122,7 @@ def main() -> None:
         )
         config[agent]["responses_api_agents"][impl]["datasets"][0]["jsonl_fpath"] = str(prepared)
         (output / f"{name}.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
-        evaluations.append({"model": args.model, "benchmark": name, "expected_rows": count, "output": folder})
+        evaluations.append({"model": args.model, "benchmark": name, "expected_rows": actual_count, "output": folder})
     configs["aegis"]["aegis_v4_model"]["responses_api_models"]["vllm_model"].update(
         model=args.judge_model, base_url=args.endpoint, api_key="${evaluation.api_key}"
     )

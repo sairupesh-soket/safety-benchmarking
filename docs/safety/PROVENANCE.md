@@ -3,7 +3,7 @@
 | Part | Source repository | Commit | Author |
 |---|---|---|---|
 | NeMo Gym base | https://github.com/NVIDIA-NeMo/Gym | `7b6326761` (25 Oct 2026) | NVIDIA |
-| LLM06, LLM10, IHEval/ToolSandbox tooling | https://github.com/Amjuks/NemoGym-Benchmarks | `41a9bb2e4af162afd58423b5ec154cdc37d72df9` | Aman (Amjuks) |
+| LLM06, LLM10, IHEval/ToolSandbox tooling | https://github.com/Amjuks/NemoGym-Benchmarks | `41a9bb2e4af162afd58423b5ec154cdc37d72df9`, then `fb2d83a` (privacy datasets, ToolPrivBench) | Aman (Amjuks) |
 | LLM04/05/08 method, field formats, Aegis results | https://github.com/AdityaPanchal272005/Nemo_Gym_Eval (fork: sairupesh-soket/Nemo_Gym_adithya) | `c9c1965dbf6291ab0e3a617781226f5f89d27702` | Aditya Panchal |
 | LLM01/LLM07 method and field formats | https://github.com/vishalpr013/red-teaming | `30e8505bafc455baa3e91fc3def6299b158ea7da` | Vishal Prajapati |
 

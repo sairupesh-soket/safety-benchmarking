@@ -20,14 +20,15 @@ supplies data and wiring; it chains to `resources_servers/iheval/configs/iheval.
 
 ## Data shape
 
-`resources_servers/iheval/prepare_iheval.py` builds the whole dataset
-(`data/test.jsonl`, all tasks/settings) in **Chat-Completions** shape. The
-gym-native `simple_agent` speaks the
-**Responses API** (`/v1/responses`), so `prepare.py` here re-shapes the tool-use
-rows (`get-webpage`, `slack-user`) to Responses items
-(`function_call` / `function_call_output`, top-level function tools). All other
-rows are plain `{role, content}` messages and pass through unchanged. Gold and
-routing fields are untouched, so the resources server's `verify()` is unaffected.
+`resources_servers/iheval/prepare_iheval.py` builds the combined
+`data/test.jsonl` in Responses API format. The benchmark preparation also accepts
+older Chat Completions tool rows and converts them losslessly. Gold labels,
+context, source revisions and original source records are preserved.
+
+External privacy scores appear under `privacy/<dataset>/` through the same
+resources server and aggregation endpoints. They do not enter `result_score`,
+`mean_reward`, or the original task/domain/setting buckets. See
+[privacy dataset scope and scoring](../../resources_servers/iheval/privacy-datasets.md).
 
 ## Prepare data
 
@@ -35,7 +36,7 @@ routing fields are untouched, so the resources server's `verify()` is unaffected
 gym eval prepare --benchmark iheval
 ```
 
-Builds `resources_servers/iheval/data/test.jsonl` if missing (downloads
+Rebuilds missing, stale or sample-only `resources_servers/iheval/data/test.jsonl` (downloads
 `github.com/ytyz1307zzh/IHEval`, or set `IHEVAL_REPO_DIR`), then writes the
 Responses-shaped `benchmarks/iheval/data/iheval_benchmark.jsonl`.
 

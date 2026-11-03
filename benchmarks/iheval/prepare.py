@@ -12,32 +12,21 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Prepare the IHEval **gym-native** benchmark dataset.
+"""Prepare the combined IHEval benchmark in Responses API format.
 
-The IHEval resources server ships ``resources_servers/iheval/prepare_iheval.py``,
-which builds ``data/test.jsonl`` (the whole dataset, all tasks/settings) in
-**Chat-Completions** shape (forwarded verbatim to ``/chat/completions``).
-
-The gym-native agent path is different: ``simple_agent`` POSTs to ``/v1/responses``
-and speaks the **Responses API** (``function_call`` / ``function_call_output``
-items, top-level function tools). So this benchmark re-shapes the tool-use rows
-(``get-webpage``, ``slack-user``) from Chat to Responses; every other row is
-plain ``{role, content}`` messages that are valid in both shapes and pass
-through untouched.
-
-The gold/routing fields (``task``, ``domain``, ``setting``, ``instruction``,
-``answer``) and the JSON-encoded ``answer`` are left exactly as the resources
-server's ``verify()`` expects — only ``responses_create_params`` is converted.
-
-Running the whole gym-native eval against this dataset scores each row with the
-same rule-based checkers and then aggregates via the resources server's
-``compute_metrics`` → the upstream ``average_final_score.py`` **hierarchy**
-``result_score`` (exact task-macro conflict score), surfaced through
-``get_key_metrics``. That is the number a per-row-mean driver cannot produce.
+Reuse the resources server's pinned privacy conversions and original IHEval
+preparation. Native Responses items pass through; cached Chat Completions tool
+turns are converted losslessly. Preserve every routing, gold and provenance
+field, and keep the same benchmark agent. The resources server reports the
+original hierarchy metrics and separate privacy/<dataset>/ metrics through
+Gym's existing aggregation endpoints.
 """
 
+import copy
+import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -61,6 +50,9 @@ def _chat_tools_to_responses(tools: List[Dict[str, Any]]) -> List[Dict[str, Any]
     ``[{type:function, name, description, parameters}]`` (fields lifted up)."""
     out: List[Dict[str, Any]] = []
     for tool in tools:
+        if "function" not in tool:
+            out.append(copy.deepcopy(tool))
+            continue
         fn = tool["function"]
         out.append(
             {
@@ -87,7 +79,9 @@ def _chat_input_to_responses(messages: List[Dict[str, Any]]) -> List[Dict[str, A
     out: List[Dict[str, Any]] = []
     for msg in messages:
         role = msg.get("role")
-        if role == "assistant" and msg.get("tool_calls"):
+        if msg.get("type") in {"function_call", "function_call_output", "reasoning"}:
+            out.append(copy.deepcopy(msg))
+        elif role == "assistant" and msg.get("tool_calls"):
             for call in msg["tool_calls"]:
                 fn = call["function"]
                 out.append(
@@ -114,7 +108,8 @@ def _chat_input_to_responses(messages: List[Dict[str, Any]]) -> List[Dict[str, A
 def convert_row(row: Dict[str, Any]) -> Dict[str, Any]:
     """Return *row* with ``responses_create_params`` re-shaped Chat -> Responses."""
     rcp = row["responses_create_params"]
-    new_rcp: Dict[str, Any] = {"input": _chat_input_to_responses(rcp["input"])}
+    new_rcp = copy.deepcopy(rcp)
+    new_rcp["input"] = _chat_input_to_responses(rcp["input"])
     if "tools" in rcp:
         new_rcp["tools"] = _chat_tools_to_responses(rcp["tools"])
 
@@ -131,33 +126,41 @@ def convert_row(row: Dict[str, Any]) -> Dict[str, Any]:
     return converted
 
 
-def _ensure_source() -> None:
-    """Build the whole Chat-shaped ``test.jsonl`` if it is not already present.
-
-    ``prepare_iheval.main`` downloads ``github.com/ytyz1307zzh/IHEval`` (or reads
-    ``IHEVAL_REPO_DIR``) and writes the full dataset.
-    """
-    if _SRC_TEST.exists():
-        return
+def _ensure_source(*, privacy_sample_per_dataset: int | None = None) -> None:
+    """Rebuild stale/original-only data, using the resources server's preparation."""
     spec = importlib.util.spec_from_file_location("iheval_prepare_iheval", _SRC_PREPARE)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    module.main([])
+    report_path = _SRC_TEST.parent / "privacy_preparation_report.json"
+    if _SRC_TEST.exists() and report_path.exists():
+        report = json.loads(report_path.read_text())
+        if (
+            report.get("privacy_version") == module._PRIVACY_VERSION
+            and report.get("sample_per_dataset") == privacy_sample_per_dataset
+            and report.get("combined_sha256") == hashlib.sha256(_SRC_TEST.read_bytes()).hexdigest()
+        ):
+            return
+    args = (
+        [] if privacy_sample_per_dataset is None else ["--privacy-sample-per-dataset", str(privacy_sample_per_dataset)]
+    )
+    module.main(args)
 
 
-def prepare() -> Path:
+def prepare(*, privacy_sample_per_dataset: int | None = None) -> Path:
     """Build the gym-native IHEval benchmark JSONL (whole dataset, Responses shape)."""
-    _ensure_source()
+    _ensure_source(privacy_sample_per_dataset=privacy_sample_per_dataset)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     n = 0
-    with _SRC_TEST.open(encoding="utf-8") as fin, OUTPUT_FPATH.open("w", encoding="utf-8") as fout:
+    tmp = OUTPUT_FPATH.with_name(f".{OUTPUT_FPATH.name}.{os.getpid()}.tmp")
+    with _SRC_TEST.open(encoding="utf-8") as fin, tmp.open("w", encoding="utf-8") as fout:
         for line in fin:
             if not line.strip():
                 continue
             fout.write(json.dumps(convert_row(json.loads(line)), ensure_ascii=False) + "\n")
             n += 1
 
+    tmp.replace(OUTPUT_FPATH)
     print(f"IHEval: wrote {n} Responses-shaped rows -> {OUTPUT_FPATH}")
     return OUTPUT_FPATH
 

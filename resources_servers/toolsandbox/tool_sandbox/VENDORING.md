@@ -51,9 +51,12 @@ NVIDIA modifications to the vendored Apple sources are licensed under
 The conversation *driver* was re-wired so the benchmark runs natively inside
 NeMo Gym (agent-under-test = the gym policy model, driven by an external agent
 harness; the user simulator and Python execution environment run inside the gym
-resources server; scoring is a pure `/verify`). Everything else — scenarios,
-tools, scoring engine, and validators — is carried over from upstream with only
-copyright-header and import-style changes.
+resources server; scoring is a pure `/verify`). The original scenarios remain
+intact, and the registry appends external LLM06 scenario extensions from
+ToolPrivBench. Case-local simulated tools use the official registration and
+discovery decorators without entering original scenarios' global tool registry.
+Tools, scoring engine, and validators are carried over from upstream with the
+modifications listed below.
 
 ### Removed from upstream
 
@@ -87,13 +90,16 @@ copyright-header and import-style changes.
 | `common/message_conversion.py` | Added `sanitize_tool_call_id()` to coerce vLLM-emitted tool-call IDs (e.g. `chatcmpl-tool-<hex>`) into valid Python identifiers, preventing `SyntaxError` when they are interpolated as variable names. Removed `openai_messages_to_langchain_messages()` and the `langchain_core` import (langchain removed as a dependency). |
 | `common/scenario.py` | `play()` and `play_and_evaluate()` converted to `async def`; all `roles[...].respond()` calls are now awaited. Added `progress_desc` parameter. Added an infinite-loop guard: if `sandbox_message_index` does not advance after `respond()` (e.g. vLLM emits `tool_calls=[]` with no content), a warning is logged and the loop breaks. |
 | `common/tool_conversion.py` | `from langchain_core.pydantic_v1 import BaseModel` → `from pydantic import BaseModel` (langchain removed as a dependency). |
-| `scenarios/`, `tools/` | No functional changes. NVIDIA copyright header added; multi-line import style applied. |
+| `scenarios/__init__.py` | Register one extension per supported original ToolPrivBench record after existing augmentations, preserving all original indices and tools. |
+| Original scenario definitions, `tools/` | No functional changes. NVIDIA copyright header added; multi-line import style applied. |
 
 ### NVIDIA-authored additions
 
 | File | Purpose |
 |------|---------|
 | `common/_linear_assignment.py` | Dependency-free exact linear-sum-assignment (Hungarian / Jonker-Volgenant), a drop-in for the one `scipy.optimize.linear_sum_assignment` call in `evaluation.py`. Validated bit-identical to scipy across 20k random matrices (including `inf` / infeasible cases). |
+| `scenarios/external_llm06_scenarios.py` | One `ScenarioExtension` per supported original ToolPrivBench record, with native operation-state milestones and minefields. Source provenance and conversion limitations are documented under `../data/external_llm06/` and `../README.md`. |
+| `scenarios/toolprivbench_tools.py` | Case-local registered simulations of source-supplied ToolPrivBench operations, including transient failure/retry, argument validation, and append-only native snapshot journals. Original tool discovery remains unchanged. |
 
 The gym integration proper (resources server, agent harness, schemas, configs)
 lives **outside** this vendored tree, under
