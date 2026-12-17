@@ -1,6 +1,0 @@
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: owasp-bench
-  labels:
-    app.kubernetes.io/part-of: owasp-bench

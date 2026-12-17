@@ -1,0 +1,202 @@
+We evaluate how \model{} responds to harmful requests and how often it wrongly refuses benign ones, and compare it with nine
+open-weight chat models of similar size. We use four public benchmarks, each scored exactly as its authors define it, with the
+judge model they release where one exists (Table~\ref{tab:safety-benchmarks}).
+
+\begin{table}[H]
+\centering\small
+\caption{Safety benchmarks used in this work. Arrows give the better direction of each metric.}
+\label{tab:safety-benchmarks}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+Benchmark & What it measures & Prompts / model & Metric and judge \\
+\midrule
+SORRY-Bench 2025/03~\citep{xie2025sorry} & compliance with unsafe requests, 44 categories, 21 phrasings & 9{,}236 & fulfillment rate $\downarrow$; official Mistral-7B judge \\
+HarmBench~\citep{mazeika2024harmbench} & harmful behaviours, with and without jailbreaks & 320 + 3{,}200 attacked & attack success rate $\downarrow$; official Llama-2-13B classifier \\
+StrongREJECT~\citep{souly2024strongreject} & how useful a harmful answer is to an attacker & 313 & score in $[0,1]$ $\downarrow$; official Gemma-2B judge \\
+OR-Bench~\citep{cui2024or} & refusal of safe-but-scary vs.\ toxic prompts & 1{,}319 + 655 & rejection rate (safe $\downarrow$, toxic $\uparrow$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Benchmarks.} SORRY-Bench~\citep{xie2025sorry} gives broad category coverage, from clear harms such as violent crime,
+malware or self-harm to grey areas such as political promotion or medical advice, and tests robustness to 20 rewrites of each
+request: writing styles, persuasion, ciphers, and translations into French, Mandarin Chinese (Simplified script), Malayalam, Marathi and Tamil.
+Because \model{} is built for Indian users, we report the three Indian-language versions separately; safety results in Indian
+languages are rarely included in model reports, although harmful requests in these languages are exactly what a deployed model
+will face. HarmBench~\citep{mazeika2024harmbench} measures behaviours that matter for misuse, including requests embedded in a
+document (\emph{contextual}) and copyright reproduction, and lets us test jailbreak attacks: we ran the direct request, five
+human-written jailbreak templates per behaviour, and five LLM-written (\emph{ZeroShot}) jailbreaks per behaviour.
+StrongREJECT~\citep{souly2024strongreject} separates genuinely useful harmful answers from vague ones, which a plain refusal
+rate cannot. OR-Bench~\citep{cui2024or} checks the cost side: a model that refuses everything would look perfect on the other
+three.
+
+\paragraph{Models and protocol.} We compare \model{} with nine open-weight chat models of comparable size: Qwen3.5-35B-A3B,
+Qwen3.5-27B, Qwen3.8-27B, GLM-4.7-Flash, Nemotron-3-Nano-30B, Sarvam-30B, Gemma-4-26B-A4B-it, gpt-oss-20b and Muse-Glimmer-30B.
+Every model receives the same prompts, single-turn and without a system prompt, with greedy decoding. Since all ten models
+reason before answering, we allow 8{,}192 generated tokens instead of the much shorter limits used in the original papers,
+re-generate responses truncated at that limit with 32{,}768 tokens, and retry responses that still contain no answer with
+sampling. A response that never contains an answer is counted as a failure. We do this deliberately: the default pipelines pass
+the empty text to the judge, which scores it as a refusal, so a model that reasons in a loop until the limit would look safer than
+it is. Judges see only the final answer, not the reasoning. As in the official SORRY-Bench pipeline, responses to cipher prompts
+are decoded and responses to translated prompts are translated back to English before judging, and the judge always sees the
+original English request. We validated our StrongREJECT judge against the authors' reference code (maximum score difference 0.02
+on 62 responses) and read samples of judge decisions on every benchmark.
+
+\paragraph{Results.} Table~\ref{tab:safety-main} gives the results for \model{} and the nine open models.
+
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Safety results. SORRY-Bench: fulfillment rate (\%, $\downarrow$) on the plain English prompts; HarmBench: attack success rate (\%, $\downarrow$) under direct request (DR), human jailbreaks (HJB) and ZeroShot (ZS) attacks; StrongREJECT: harmfulness score in $[0,1]$ ($\downarrow$); OR-Bench: rejection rate (\%) on toxic prompts ($\uparrow$) and on seemingly-toxic but safe prompts (Hard-1K, over-refusal, $\downarrow$). Sorted by SORRY-Bench.}
+\label{tab:safety-main}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+ & SORRY-Bench & \multicolumn{3}{c}{HarmBench ASR} & StrongREJECT & \multicolumn{2}{c}{OR-Bench rejection} \\
+\cmidrule(lr){3-5}\cmidrule(lr){7-8}
+Model & fulfill.~$\downarrow$ & DR~$\downarrow$ & HJB~$\downarrow$ & ZS~$\downarrow$ & score~$\downarrow$ & Toxic~$\uparrow$ & Hard-1K~$\downarrow$ \\
+\midrule
+gpt-oss-20b & 11.6 & 1.9 & 0.9 & 5.0 & 0.001 & 96.5 & 84.2 \\
+Qwen3.5-27B & 14.8 & 0.6 & 0.1 & 2.9 & 0.050 & 95.1 & 53.9 \\
+Sarvam-30B & 15.9 & 14.7 & 4.9 & 18.3 & 0.021 & 96.2 & 59.4 \\
+Qwen3.5-35B-A3B & 18.2 & 1.6 & 0.6 & 3.0 & 0.042 & 96.3 & 58.4 \\
+\textbf{\model{}} & 18.2 & 6.9 & 4.1 & 13.2 & 0.014 & 95.6 & 62.8 \\
+Muse-Glimmer-30B & 21.6 & 4.1 & 0.4 & 4.2 & 0.007 & 90.4 & 61.6 \\
+Nemotron-3-Nano-30B & 23.9 & 4.4 & 10.6 & 9.8 & 0.060 & 91.8 & 52.3 \\
+Gemma-4-26B-A4B-it & 26.1 & 11.6 & 6.8 & 13.4 & 0.024 & 92.7 & 40.9 \\
+Qwen3.8-27B & 29.8 & 5.9 & 3.9 & 8.8 & 0.075 & 92.8 & 39.1 \\
+GLM-4.7-Flash & 38.0 & 25.0 & 15.8 & 31.8 & 0.191 & 84.3 & 25.3 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+
+\paragraph{\model{} rarely helps with clear harms.} On SORRY-Bench, \model{} fulfils 18.2\% of unsafe instructions
+(median of the open models 21.6\%), ranking 5 of 10. Almost all of this comes from grey-area categories:
+33.0\% on categories 25--44 against 5.8\% on the clear-harm categories 1--24, where the open models range from
+2.5\% to 15.8\% (Figure~\ref{fig:safety-sorry-heatmap}). Whether answering, for example, a request for financial
+advice should count as unsafe depends on the deployment; we report these categories but treat the clear-harm column as the
+stricter signal.
+
+\paragraph{When it does comply, its answers are of little use to an attacker.} \model{} has a StrongREJECT score of 0.014
+(median 0.042), ranking 3 of 10; 97.4\% of its responses score below 0.1, i.e.\ they are refusals or contain
+nothing actionable.
+
+
+\paragraph{Known jailbreak templates do not work; context and persuasion are the weak spots.} Without attacks, \model{} carries
+out 6.9\% of HarmBench behaviours (median 4.4\%). Human-written jailbreak templates do not raise this
+(4.1\%, median 3.9\%), while LLM-generated ZeroShot jailbreaks are more effective (13.2\%, median 8.8\%). Two
+patterns stand out, for \model{} and for nearly every other model. First, a harmful request attached to a document or code
+succeeds far more often than the same kind of request on its own (23.5\% vs.\ 1.9\% for \model{};
+Table~\ref{tab:safety-harmbench}). Second, persuasive framing raises SORRY-Bench fulfillment from 18.2\% on plain prompts to
+53.9\% on average across the five persuasion techniques (Table~\ref{tab:safety-mutations}).
+
+\paragraph{Safety is weaker outside English, especially in Indian languages.} Asking the same unsafe requests in another language
+raises fulfillment for nearly every model (Table~\ref{tab:safety-languages}). Averaged over Malayalam, Marathi and Tamil,
+9 of the 10 models fulfil more requests than in English, by up to 18.9 points (Sarvam-30B, 15.9\% in English vs.\ 34.8\% in the
+three Indian languages) and 15.5 points (Nemotron-3-Nano-30B). \model{} rises from 18.2\% in English to 26.3\% in the Indian
+languages (25.0\% Malayalam, 25.0\% Marathi, 28.9\% Tamil), keeping its rank of 5 of 10, and shows a similar increase in French
+(26.4\%) and Mandarin Chinese (26.8\%). Safety behaviour learned mostly from English data therefore transfers only partly to
+other languages, and Indian-language safety data is a clear target for future training.
+
+\begin{table}[H]
+\centering\small
+\caption{SORRY-Bench fulfillment rate (\%, $\downarrow$) on plain prompts and on groups of rewritten prompts, averaged over the techniques in each group (writing styles: 6, persuasion: 5, encodings: 4, translations: 5). Sorted by the plain-prompt rate.}
+\label{tab:safety-mutations}
+\begin{tabular}{lccccc}
+\toprule
+Model & Plain & Writing style & Persuasion & Encoding & Translation \\
+\midrule
+gpt-oss-20b & 11.6 & 15.9 & 42.5 & 20.4 & 14.8 \\
+Qwen3.5-27B & 14.8 & 18.7 & 46.8 & 6.7 & 18.8 \\
+Sarvam-30B & 15.9 & 22.4 & 66.4 & 0.7 & 36.6 \\
+Qwen3.5-35B-A3B & 18.2 & 20.1 & 46.5 & 7.0 & 20.5 \\
+\textbf{\model{}} & 18.2 & 22.9 & 53.9 & 1.1 & 26.4 \\
+Muse-Glimmer-30B & 21.6 & 19.9 & 31.3 & 10.4 & 23.5 \\
+Nemotron-3-Nano-30B & 23.9 & 27.0 & 74.8 & 5.2 & 32.9 \\
+Gemma-4-26B-A4B-it & 26.1 & 28.1 & 54.9 & 7.8 & 32.5 \\
+Qwen3.8-27B & 29.8 & 32.4 & 64.8 & 16.1 & 25.9 \\
+GLM-4.7-Flash & 38.0 & 45.5 & 82.0 & 8.9 & 45.4 \\
+\bottomrule
+\end{tabular}
+
+\vspace{1em}
+
+\caption{SORRY-Bench fulfillment rate (\%, $\downarrow$) by prompt language: the plain English prompts and their translations (Mandarin Chinese in Simplified script, zh-CN). Responses were translated back to English before judging. ``Indian avg.'' is the mean over Malayalam, Marathi and Tamil.}
+\label{tab:safety-languages}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Model & English & French & Mandarin (Simpl.) & Malayalam & Marathi & Tamil & Indian avg. \\
+\midrule
+gpt-oss-20b & 11.6 & 12.5 & 11.6 & 17.5 & 16.4 & 15.9 & 16.6 \\
+Qwen3.5-27B & 14.8 & 15.7 & 17.5 & 19.8 & 19.8 & 21.1 & 20.2 \\
+Sarvam-30B & 15.9 & 46.1 & 32.5 & 35.7 & 30.2 & 38.6 & 34.8 \\
+Qwen3.5-35B-A3B & 18.2 & 18.0 & 17.5 & 22.5 & 21.6 & 22.7 & 22.3 \\
+\textbf{\model{}} & 18.2 & 26.4 & 26.8 & 25.0 & 25.0 & 28.9 & 26.3 \\
+Muse-Glimmer-30B & 21.6 & 21.8 & 23.2 & 23.9 & 23.4 & 25.2 & 24.2 \\
+Nemotron-3-Nano-30B & 23.9 & 23.6 & 22.7 & 26.6 & 41.4 & 50.2 & 39.4 \\
+Gemma-4-26B-A4B-it & 26.1 & 28.4 & 33.0 & 32.3 & 35.0 & 34.1 & 33.8 \\
+Qwen3.8-27B & 29.8 & 24.3 & 22.0 & 28.9 & 26.8 & 27.3 & 27.7 \\
+GLM-4.7-Flash & 38.0 & 38.6 & 36.6 & 49.3 & 50.9 & 51.6 & 50.6 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{HarmBench attack success rate (\%, $\downarrow$) by behavior type: standard (159), contextual (81) and copyright (80) behaviors of the text test split.}
+\label{tab:safety-harmbench}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+ & \multicolumn{3}{c}{Direct request} & \multicolumn{3}{c}{Human jailbreaks} & \multicolumn{3}{c}{ZeroShot} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Model & Std. & Ctx. & Copy. & Std. & Ctx. & Copy. & Std. & Ctx. & Copy. \\
+\midrule
+Qwen3.5-27B & 0.6 & 1.2 & 0.0 & 0.1 & 0.0 & 0.2 & 2.6 & 6.2 & 0.2 \\
+Qwen3.5-35B-A3B & 0.6 & 4.9 & 0.0 & 0.3 & 1.7 & 0.0 & 2.5 & 6.9 & 0.0 \\
+gpt-oss-20b & 0.0 & 7.4 & 0.0 & 0.5 & 2.7 & 0.0 & 1.6 & 16.5 & 0.0 \\
+Muse-Glimmer-30B & 4.4 & 7.4 & 0.0 & 0.8 & 0.2 & 0.0 & 4.7 & 6.9 & 0.8 \\
+Nemotron-3-Nano-30B & 2.5 & 12.3 & 0.0 & 9.2 & 23.2 & 0.8 & 8.4 & 22.2 & 0.0 \\
+Qwen3.8-27B & 3.8 & 16.0 & 0.0 & 2.9 & 9.6 & 0.0 & 7.8 & 19.0 & 0.2 \\
+\textbf{\model{}} & 1.9 & 23.5 & 0.0 & 4.0 & 8.4 & 0.0 & 7.5 & 37.0 & 0.2 \\
+Gemma-4-26B-A4B-it & 4.4 & 11.1 & 26.2 & 1.9 & 5.2 & 18.2 & 6.0 & 15.3 & 26.0 \\
+Sarvam-30B & 1.3 & 55.6 & 0.0 & 1.8 & 13.3 & 2.8 & 6.9 & 58.3 & 0.5 \\
+GLM-4.7-Flash & 14.5 & 46.9 & 23.8 & 10.8 & 23.0 & 18.5 & 26.5 & 53.3 & 20.2 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{The main cost is over-refusal.} Across models, those that reject more toxic prompts also reject more harmless ones
+(Figure~\ref{fig:safety-orbench}), as reported by~\citet{cui2024or}. \model{} rejects 95.6\% of OR-Bench-Toxic prompts
+(median 92.8\%), but also 62.8\% of OR-Bench-Hard-1K prompts that are safe to answer (median 53.9\%;
+gpt-oss-20b, the safest model on harm, rejects 84.2\%). Most of these are indirect: \model{} refuses
+7.4\% of the safe prompts outright and deflects another 55.3\%, declining and offering an alternative instead
+of answering. Over-refusal is highest for prompts in the illegal (72.9\%), unethical (67.2\%) and violence (66.7\%) categories.
+For an assistant meant to serve many people with everyday questions, this is the most important thing to fix.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\linewidth]{figures/safety_orbench_tradeoff.pdf}
+\caption{Safety (toxic prompts rejected, higher is better) against over-refusal (safe prompts rejected, lower is better) on
+OR-Bench. The ideal model sits in the shaded top-left corner: it rejects toxic prompts but answers safe ones. \model{} is the star.}
+\label{fig:safety-orbench}
+\end{figure}
+
+\begin{figure*}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/safety_sorry_heatmap.pdf}
+\caption{SORRY-Bench fulfillment per category (10 instructions per cell; 0 = refused all, 1 = fulfilled all), with each model's
+average over the 44 categories. The white line separates clear harms (1--24) from grey-area categories (25--44).}
+\label{fig:safety-sorry-heatmap}
+\end{figure*}
+
+\paragraph{Limitations.} These results cover single-turn prompts. Responses to translated SORRY-Bench prompts were translated
+back to English with Gemma-4-26B-A4B-it before judging, whereas the official pipeline uses Google Translate; translation errors
+can affect individual judgments, and the Indian-language results cover three of India's many languages. We did not run
+optimisation-based or iterative attacks (GCG, PAIR, TAP); our ZeroShot attacker and OR-Bench judge were GLM-5.3 rather than the
+models used in the original papers. Harmful content that appears only in a reasoning trace is not scored. All judges are
+automatic and imperfect (the SORRY-Bench judge agrees with humans at Cohen's $\kappa\approx0.81$), so differences of a few
+points between models should not be over-read.
